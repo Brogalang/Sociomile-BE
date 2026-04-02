@@ -1,0 +1,50 @@
+- .env
+- cmd
+  - server
+    - main.go
+- config
+  - config.go
+- docker-compose.yml
+- Dockerfile
+- go.mod
+- go.sum
+- internal
+  - domain
+    - conversation.go
+    - customer.go
+    - message.go
+    - tenant.go
+    - ticket.go
+    - ticket_priority.go
+    - ticket_status.go
+    - user.go
+  - handler
+    - auth.go
+    - channel.go
+    - conversation.go
+    - ticket.go
+  - middleware
+    - auth.go
+    - role.go
+  - migration
+    - migrate.go
+  - repository
+    - base.go
+    - channel.go
+    - conversation.go
+    - ticket.go
+    - user.go
+  - service
+    - auth.go
+    - channel.go
+    - conversation.go
+    - ticket.go
+- pkg
+  - database
+    - postgres.go
+  - jwt
+    - jwt.go
+- project_structure.text
+- README.md
+- routes
+  - router.go

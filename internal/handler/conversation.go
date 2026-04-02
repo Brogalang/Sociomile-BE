@@ -1,0 +1,113 @@
+package handler
+
+import (
+	"fmt"
+	// "net/http"
+
+	"github.com/gin-gonic/gin"
+	"sociomile/internal/service"
+)
+
+type ConversationHandler struct {
+	service service.ConversationService
+}
+type SendMessageRequest struct {
+	Message string `json:"message" binding:"required"`
+}
+
+func NewConversationHandler(service service.ConversationService) *ConversationHandler {
+	return &ConversationHandler{
+		service: service,
+	}
+}
+
+func (h *ConversationHandler) GetConversations(c *gin.Context) {
+
+	page := 1
+	limit := 10
+
+	if p := c.Query("page"); p != "" {
+		fmt.Sscanf(p, "%d", &page)
+	}
+
+	if l := c.Query("limit"); l != "" {
+		fmt.Sscanf(l, "%d", &limit)
+	}
+
+	conversations, total, err := h.service.GetConversations(page, limit)
+
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, gin.H{
+		"data":  conversations,
+		"page":  page,
+		"limit": limit,
+		"total": total,
+	})
+}
+
+func (h *ConversationHandler) SendMessage(c *gin.Context) {
+
+	id := c.Param("id")
+
+	var req SendMessageRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	err := h.service.SendMessage(id, req.Message)
+
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, gin.H{
+		"status": "message sent",
+	})
+}
+
+func (h *ConversationHandler) GetMessages(c *gin.Context) {
+
+	id := c.Param("id")
+
+	messages, err := h.service.GetMessages(id)
+
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, messages)
+}
+
+func (h *ConversationHandler) MarkAsRead(c *gin.Context) {
+
+	id := c.Param("id")
+
+	err := h.service.MarkAsRead(id)
+
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, gin.H{
+		"status": "conversation marked as read",
+	})
+}

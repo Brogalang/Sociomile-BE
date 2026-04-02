@@ -1,0 +1,21 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    environment:
+      DB_DSN: host=db user=postgres password=postgres dbname=sociomile port=5432 sslmode=disable
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: sociomile
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"

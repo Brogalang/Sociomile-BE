@@ -18,6 +18,10 @@ type ChannelRepository interface {
 
 	CreateMessage(message *domain.Message) error
 	UpdateConversationAfterMessage(conversationID uuid.UUID) error
+
+	FindCustomerByExternalID(externalID string) (*domain.Customer, error)
+	FindConversationByCustomerID(customerID uuid.UUID) (*domain.Conversation, error)
+	GetMessagesByConversation(conversationID uuid.UUID) ([]domain.Message, error)
 }
 
 type channelRepository struct {
@@ -70,4 +74,38 @@ func (r *channelRepository) UpdateConversationAfterMessage(conversationID uuid.U
 			"last_message_at": time.Now(),
 			"unread_count":    gorm.Expr("unread_count + 1"),
 		}).Error
+}
+
+func (r *channelRepository) FindCustomerByExternalID(externalID string) (*domain.Customer, error) {
+
+	var customer domain.Customer
+
+	err := r.db.
+		Where("external_id = ?", externalID).
+		First(&customer).Error
+
+	return &customer, err
+}
+
+func (r *channelRepository) FindConversationByCustomerID(customerID uuid.UUID) (*domain.Conversation, error) {
+
+	var conversation domain.Conversation
+
+	err := r.db.
+		Where("customer_id = ?", customerID).
+		First(&conversation).Error
+
+	return &conversation, err
+}
+
+func (r *channelRepository) GetMessagesByConversation(conversationID uuid.UUID) ([]domain.Message, error) {
+
+	var messages []domain.Message
+
+	err := r.db.
+		Where("conversation_id = ?", conversationID).
+		Order("created_at asc").
+		Find(&messages).Error
+
+	return messages, err
 }

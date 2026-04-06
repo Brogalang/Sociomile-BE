@@ -1,34 +1,55 @@
 package middleware
 
 import (
-    "github.com/gin-gonic/gin"
-    "github.com/golang-jwt/jwt/v5"
-    "strings"
-    "net/http"
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	jwtlib "github.com/golang-jwt/jwt/v5"
+	"sociomile/pkg/jwt"
 )
 
 func AuthMiddleware() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        auth := c.GetHeader("Authorization")
+	return func(c *gin.Context) {
 
-        if auth == "" {
-            c.JSON(http.StatusUnauthorized, gin.H{"error": "no token"})
-            c.Abort()
-            return
-        }
+		auth := c.GetHeader("Authorization")
 
-        tokenString := strings.Split(auth, " ")[1]
+		if auth == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "no token"})
+			c.Abort()
+			return
+		}
 
-        token, _ := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
-            return []byte("secret"), nil
-        })
+		parts := strings.Split(auth, " ")
+		if len(parts) != 2 {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+			c.Abort()
+			return
+		}
 
-        claims := token.Claims.(jwt.MapClaims)
+		tokenString := parts[1]
 
-        c.Set("user_id", claims["user_id"])
-        c.Set("role", claims["role"])
-        c.Set("tenant_id", claims["tenant_id"])
+		claims := &jwt.Claims{}
 
-        c.Next()
-    }
+		token, err := jwtlib.ParseWithClaims(
+			tokenString,
+			claims,
+			func(token *jwtlib.Token) (interface{}, error) {
+				return []byte("supersecretkey"), nil
+			},
+		)
+
+		if err != nil || !token.Valid {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "invalid or expired token",
+			})
+			c.Abort()
+			return
+		}
+
+		c.Set("user_id", claims.UserID)
+		c.Set("role", claims.Role)
+
+		c.Next()
+	}
 }

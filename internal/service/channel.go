@@ -13,6 +13,7 @@ import (
 
 type ChannelService interface {
 	ProcessWebhook(tenantID string, externalUserID string, message string) error
+	GetMessagesByExternalUser(externalUserID string) ([]domain.Message, error)
 }
 
 type channelService struct {
@@ -87,4 +88,19 @@ func (s *channelService) ProcessWebhook(tenantID string, externalUserID string, 
 	}
 
 	return s.repo.UpdateConversationAfterMessage(conversation.ID)
+}
+
+func (s *channelService) GetMessagesByExternalUser(externalUserID string) ([]domain.Message, error) {
+
+	customer, err := s.repo.FindCustomerByExternalID(externalUserID)
+	if err != nil {
+		return nil, err
+	}
+
+	conversation, err := s.repo.FindConversationByCustomerID(customer.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.repo.GetMessagesByConversation(conversation.ID)
 }

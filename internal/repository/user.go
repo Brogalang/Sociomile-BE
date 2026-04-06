@@ -9,6 +9,7 @@ import (
 type UserRepository interface {
 	Create(user domain.User) error
 	FindByEmail(email string) (*domain.User, error)
+	GetAgents() ([]domain.User, error)
 }
 
 type userRepository struct {
@@ -37,4 +38,15 @@ func (r *userRepository) FindByEmail(email string) (*domain.User, error) {
 	}
 
 	return &user, nil
+}
+
+func (r *userRepository) GetAgents() ([]domain.User, error) {
+	var users []domain.User
+
+	err := r.db.
+		Select("id, email, role").
+		Where("role = ?", "agent").
+		Find(&users).Error
+
+	return users, err
 }

@@ -12,7 +12,9 @@ import (
 
 type AuthService interface {
 	Register(email, password, role, tenantID string) error
-	Login(email, password string) (string, error)
+	Login(email, password string) (string, string, error)
+	Logout(token string) error
+	RefreshToken(refreshToken string) (string, error)
 }
 
 type authService struct {
@@ -41,11 +43,11 @@ func (s *authService) Register(email, password, role, tenantID string) error {
 	return s.userRepo.Create(user)
 }
 
-func (s *authService) Login(email, password string) (string, error) {
+func (s *authService) Login(email, password string) (string, string, error) {
 
 	user, err := s.userRepo.FindByEmail(email)
 	if err != nil {
-		return "", errors.New("invalid email or password")
+		return "", "", errors.New("invalid email or password")
 	}
 
 	err = bcrypt.CompareHashAndPassword(
@@ -54,13 +56,42 @@ func (s *authService) Login(email, password string) (string, error) {
 	)
 
 	if err != nil {
-		return "", errors.New("invalid email or password")
+		return "", "", errors.New("invalid email or password")
 	}
 
-	token, err := jwt.GenerateToken(user.ID.String(), user.Role)
+	accessToken, err := jwt.GenerateToken(user.ID.String(), user.Role)
+	if err != nil {
+		return "", "", err
+	}
+
+	refreshToken, err := jwt.GenerateRefreshToken(user.ID.String())
+	if err != nil {
+		return "", "", err
+	}
+
+	return accessToken, refreshToken, nil
+}
+
+func (s *authService) Logout(token string) error {
+	// untuk sekarang tidak perlu proses apa-apa
+	// karena JWT stateless
+	return nil
+}
+
+func (s *authService) RefreshToken(refreshToken string) (string, error) {
+
+	claims, err := jwt.ValidateToken(refreshToken)
+	if err != nil {
+		return "", errors.New("invalid refresh token")
+	}
+
+	userID := claims.UserID
+	role := claims.Role
+
+	newToken, err := jwt.GenerateToken(userID, role)
 	if err != nil {
 		return "", err
 	}
 
-	return token, nil
+	return newToken, nil
 }

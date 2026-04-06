@@ -1,4 +1,6 @@
 - .env
+- .env.example
+- .gitignore
 - cmd
   - server
     - main.go
@@ -29,7 +31,6 @@
   - migration
     - migrate.go
   - repository
-    - base.go
     - channel.go
     - conversation.go
     - ticket.go

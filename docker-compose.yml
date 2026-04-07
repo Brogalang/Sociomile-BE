@@ -1,21 +1,71 @@
-version: "3.9"
-
 services:
-  app:
-    build: .
+  api:
+    build:
+      context: .
+      target: api
+    container_name: sociomile-api
     ports:
       - "8080:8080"
     depends_on:
-      - db
+      - postgres
+      - redis
     environment:
-      DB_DSN: host=db user=postgres password=postgres dbname=sociomile port=5432 sslmode=disable
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: sociomile
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      APP_MODE: api
+    networks:
+      - sociomile-network
 
-  db:
+  worker:
+    build:
+      context: .
+      target: worker
+    container_name: sociomile-worker
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: sociomile
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      APP_MODE: worker
+    networks:
+      - sociomile-network
+
+  postgres:
     image: postgres:15
+    container_name: sociomile-postgres
     restart: always
     environment:
-      POSTGRES_DB: sociomile
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sociomile
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - sociomile-network
+
+  redis:
+    image: redis:7
+    container_name: sociomile-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - sociomile-network
+
+volumes:
+  postgres_data:
+
+networks:
+  sociomile-network:

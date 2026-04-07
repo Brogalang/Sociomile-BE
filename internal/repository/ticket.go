@@ -10,6 +10,7 @@ import (
 type TicketRepository interface {
 	Create(ticket *domain.Ticket) error
 	FindByConversationID(conversationID uuid.UUID) (*domain.Ticket, error)
+	GetTenantIDByConversation(conversationID uuid.UUID) (uuid.UUID, error)
 	UpdateStatus(ticketID uuid.UUID, status string) error
 	List() ([]domain.Ticket, error)
 	GetByID(id uuid.UUID) (*domain.Ticket, error)
@@ -56,6 +57,7 @@ func (r *ticketRepository) List() ([]domain.Ticket, error) {
 
 	err := r.db.
 		Preload("Conversation").
+		Preload("Conversation.Customer").
 		Find(&tickets).Error
 
 	return tickets, err
@@ -75,4 +77,24 @@ func (r *ticketRepository) GetByID(id uuid.UUID) (*domain.Ticket, error) {
 	}
 
 	return &ticket, nil
+}
+
+func (r *ticketRepository) GetTenantIDByConversation(conversationID uuid.UUID) (uuid.UUID, error) {
+
+	var result struct {
+		TenantID uuid.UUID
+	}
+
+	err := r.db.
+		Table("customers").
+		Select("customers.tenant_id").
+		Joins("JOIN conversations ON conversations.customer_id = customers.id").
+		Where("conversations.id = ?", conversationID).
+		Scan(&result).Error
+
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	return result.TenantID, nil
 }

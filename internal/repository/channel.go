@@ -12,6 +12,7 @@ import (
 type ChannelRepository interface {
 	FindCustomer(tenantID uuid.UUID, externalID string) (*domain.Customer, error)
 	CreateCustomer(customer *domain.Customer) error
+	UpdateCustomer(customer *domain.Customer) error
 
 	FindConversation(tenantID uuid.UUID, customerID uuid.UUID) (*domain.Conversation, error)
 	CreateConversation(conversation *domain.Conversation) error
@@ -45,6 +46,10 @@ func (r *channelRepository) FindCustomer(tenantID uuid.UUID, externalID string) 
 
 func (r *channelRepository) CreateCustomer(customer *domain.Customer) error {
 	return r.db.Create(customer).Error
+}
+
+func (r *channelRepository) UpdateCustomer(customer *domain.Customer) error {
+	return r.db.Save(customer).Error
 }
 
 func (r *channelRepository) FindConversation(tenantID uuid.UUID, customerID uuid.UUID) (*domain.Conversation, error) {

@@ -15,3 +15,9 @@ type Message struct {
 
 	CreatedAt time.Time
 }
+
+type ConversationMessagesResponse struct {
+	ConversationID uuid.UUID `json:"conversation_id"`
+	Customer       Customer  `json:"customer"`
+	Messages       []Message `json:"messages"`
+}

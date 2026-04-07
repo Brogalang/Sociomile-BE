@@ -111,3 +111,31 @@ func (h *ConversationHandler) MarkAsRead(c *gin.Context) {
 		"status": "conversation marked as read",
 	})
 }
+
+func (h *ConversationHandler) UpdateStatus(c *gin.Context) {
+
+	id := c.Param("id")
+
+	var req struct {
+		Status string `json:"status" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	err := h.service.UpdateStatus(id, req.Status)
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, gin.H{
+		"status": "conversation updated",
+	})
+}

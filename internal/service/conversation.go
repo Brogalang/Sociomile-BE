@@ -1,22 +1,27 @@
 package service
 
 import (
+	"context"
+	"encoding/json"
 	"sociomile/internal/domain"
 	"sociomile/internal/repository"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 )
 
 type ConversationService interface {
 	GetConversations(page int, limit int) ([]ConversationListItem, int64, error)
 	SendMessage(conversationID string, message string) error
-	GetMessages(conversationID string) ([]domain.Message, error)
+	GetMessages(conversationID string) (*domain.ConversationMessagesResponse, error)
 	MarkAsRead(conversationID string) error
+	UpdateStatus(id string, status string) error
 }
 
 type conversationService struct {
-	repo repository.ConversationRepository
+	repo  repository.ConversationRepository
+	redis *redis.Client
 }
 
 type ConversationListItem struct {
@@ -29,8 +34,14 @@ type ConversationListItem struct {
 	UnreadCount   int    `json:"unread_count"`
 }
 
-func NewConversationService(repo repository.ConversationRepository) ConversationService {
-	return &conversationService{repo: repo}
+func NewConversationService(
+	repo repository.ConversationRepository,
+	redis *redis.Client,
+) ConversationService {
+	return &conversationService{
+		repo:  repo,
+		redis: redis,
+	}
 }
 
 func (s *conversationService) GetConversations(page int, limit int) ([]ConversationListItem, int64, error) {
@@ -54,8 +65,8 @@ func (s *conversationService) GetConversations(page int, limit int) ([]Conversat
 
 		result = append(result, ConversationListItem{
 			ID:            c.ID.String(),
-			CustomerID:    c.CustomerID.String(),
-			CustomerName:  c.Customer.ExternalID,
+			CustomerID:    c.Customer.ExternalID,
+			CustomerName:  c.Customer.Name,
 			LastMessage:   lastMessage,
 			Status:        c.Status,
 			LastMessageAt: c.LastMessageAt.String(),
@@ -67,6 +78,8 @@ func (s *conversationService) GetConversations(page int, limit int) ([]Conversat
 }
 
 func (s *conversationService) SendMessage(conversationID string, message string) error {
+
+	ctx := context.Background()
 
 	id, err := uuid.Parse(conversationID)
 	if err != nil {
@@ -85,10 +98,30 @@ func (s *conversationService) SendMessage(conversationID string, message string)
 		return err
 	}
 
-	return s.repo.UpdateLastMessage(id)
+	if err := s.repo.UpdateLastMessage(id); err != nil {
+		return err
+	}
+
+	cacheKey := "messages:" + conversationID
+	s.redis.Del(ctx, cacheKey)
+
+	// async publish message event ke redis
+	go func() {
+
+		payload, _ := json.Marshal(msg)
+
+		s.redis.Publish(
+			ctx,
+			"conversation."+conversationID,
+			payload,
+		)
+
+	}()
+
+	return nil
 }
 
-func (s *conversationService) GetMessages(conversationID string) ([]domain.Message, error) {
+func (s *conversationService) GetMessages(conversationID string) (*domain.ConversationMessagesResponse, error) {
 
 	id, err := uuid.Parse(conversationID)
 	if err != nil {
@@ -100,10 +133,56 @@ func (s *conversationService) GetMessages(conversationID string) ([]domain.Messa
 
 func (s *conversationService) MarkAsRead(conversationID string) error {
 
+	ctx := context.Background()
+
 	id, err := uuid.Parse(conversationID)
 	if err != nil {
 		return err
 	}
 
-	return s.repo.MarkAsRead(id)
+	err = s.repo.MarkAsRead(id)
+
+	if err == nil {
+
+		// invalidate cache async
+		go s.redis.Del(ctx, "conversations")
+
+	}
+
+	return err
+}
+
+func (s *conversationService) UpdateStatus(id string, status string) error {
+
+	ctx := context.Background()
+
+	uuidID, err := uuid.Parse(id)
+	if err != nil {
+		return err
+	}
+
+	err = s.repo.UpdateStatus(uuidID, status)
+	if err != nil {
+		return err
+	}
+
+	// async publish status update
+	go func() {
+
+		event := map[string]interface{}{
+			"conversation_id": id,
+			"status":          status,
+		}
+
+		payload, _ := json.Marshal(event)
+
+		s.redis.Publish(
+			ctx,
+			"conversation.status",
+			payload,
+		)
+
+	}()
+
+	return nil
 }

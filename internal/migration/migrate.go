@@ -22,6 +22,7 @@ func Migrate(db *gorm.DB) error {
 					&domain.Conversation{},
 					&domain.Message{},
 					&domain.Ticket{},
+					&domain.ActivityLog{},
 				)
 
 			},
@@ -34,6 +35,7 @@ func Migrate(db *gorm.DB) error {
 					"customers",
 					"users",
 					"tenants",
+					"activity_log",
 				)
 
 			},

@@ -17,3 +17,5 @@ require (
 	github.com/go-gormigrate/gormigrate/v2 v2.1.5
 	golang.org/x/crypto v0.49.0
 )
+
+require github.com/redis/go-redis/v9 v9.18.0

@@ -20,6 +20,7 @@ func NewChannelHandler(channelService service.ChannelService) *ChannelHandler {
 type WebhookRequest struct {
 	TenantID       string `json:"tenant_id" binding:"required"`
 	ExternalUserID string `json:"external_user_id" binding:"required"`
+	Name           string `json:"name"`
 	Message        string `json:"message" binding:"required"`
 }
 
@@ -37,6 +38,7 @@ func (h *ChannelHandler) Webhook(c *gin.Context) {
 	err := h.channelService.ProcessWebhook(
 		req.TenantID,
 		req.ExternalUserID,
+		req.Name,
 		req.Message,
 	)
 

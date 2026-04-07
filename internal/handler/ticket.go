@@ -88,17 +88,18 @@ func (h *TicketHandler) UpdateStatus(c *gin.Context) {
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": err.Error(),
 		})
 		return
 	}
 
-	err = h.service.UpdateStatus(ticketID, req.Status)
+	// ambil role dari middleware
+	role := c.GetString("role")
+
+	err = h.service.UpdateStatus(ticketID, req.Status, role)
 
 	if err != nil {
-
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": err.Error(),
 		})

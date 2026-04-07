@@ -12,7 +12,7 @@ import (
 
 type AuthService interface {
 	Register(email, password, role, tenantID string) error
-	Login(email, password string) (string, string, error)
+	Login(email, password string) (string, string, *domain.User, error)
 	Logout(token string) error
 	RefreshToken(refreshToken string) (string, error)
 }
@@ -43,11 +43,11 @@ func (s *authService) Register(email, password, role, tenantID string) error {
 	return s.userRepo.Create(user)
 }
 
-func (s *authService) Login(email, password string) (string, string, error) {
+func (s *authService) Login(email, password string) (string, string, *domain.User, error) {
 
 	user, err := s.userRepo.FindByEmail(email)
 	if err != nil {
-		return "", "", errors.New("invalid email or password")
+		return "", "", nil, errors.New("invalid email or password")
 	}
 
 	err = bcrypt.CompareHashAndPassword(
@@ -56,20 +56,20 @@ func (s *authService) Login(email, password string) (string, string, error) {
 	)
 
 	if err != nil {
-		return "", "", errors.New("invalid email or password")
+		return "", "", nil,errors.New("invalid email or password")
 	}
 
 	accessToken, err := jwt.GenerateToken(user.ID.String(), user.Role)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 
 	refreshToken, err := jwt.GenerateRefreshToken(user.ID.String())
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 
-	return accessToken, refreshToken, nil
+	return accessToken, refreshToken, user, nil
 }
 
 func (s *authService) Logout(token string) error {

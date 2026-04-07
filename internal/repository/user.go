@@ -45,7 +45,7 @@ func (r *userRepository) GetAgents() ([]domain.User, error) {
 
 	err := r.db.
 		Select("id, email, role").
-		Where("role = ?", "agent").
+		Where("role = ?", "developer").
 		Find(&users).Error
 
 	return users, err

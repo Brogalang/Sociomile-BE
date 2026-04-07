@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RoleMiddleware(role string) gin.HandlerFunc {
+func RoleMiddleware(roles ...string) gin.HandlerFunc {
 
 	return func(c *gin.Context) {
 
@@ -20,14 +20,18 @@ func RoleMiddleware(role string) gin.HandlerFunc {
 			return
 		}
 
-		if userRole != role {
-			c.JSON(http.StatusForbidden, gin.H{
-				"error": "forbidden",
-			})
-			c.Abort()
-			return
+		roleStr := userRole.(string)
+
+		for _, r := range roles {
+			if roleStr == r {
+				c.Next()
+				return
+			}
 		}
 
-		c.Next()
+		c.JSON(http.StatusForbidden, gin.H{
+			"error": "forbidden",
+		})
+		c.Abort()
 	}
 }

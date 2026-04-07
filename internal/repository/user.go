@@ -2,6 +2,7 @@ package repository
 
 import (
 	"sociomile/internal/domain"
+	"github.com/google/uuid"
 
 	"gorm.io/gorm"
 )
@@ -10,6 +11,7 @@ type UserRepository interface {
 	Create(user domain.User) error
 	FindByEmail(email string) (*domain.User, error)
 	GetAgents() ([]domain.User, error)
+	GetByID(id uuid.UUID) (*domain.User, error)
 }
 
 type userRepository struct {
@@ -49,4 +51,15 @@ func (r *userRepository) GetAgents() ([]domain.User, error) {
 		Find(&users).Error
 
 	return users, err
+}
+
+func (r *userRepository) GetByID(id uuid.UUID) (*domain.User, error) {
+
+	var user domain.User
+
+	if err := r.db.First(&user, "id = ?", id).Error; err != nil {
+		return nil, err
+	}
+
+	return &user, nil
 }

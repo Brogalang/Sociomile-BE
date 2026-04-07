@@ -42,6 +42,7 @@ func Seed(db *gorm.DB) {
 			Email:        "admin@socio.com",
 			PasswordHash: hashPassword("123456"),
 			Role:         "admin",
+			MessageSignature: "Admin Satu",
 			CreatedAt:    time.Now(),
 			UpdatedAt:    time.Now(),
 		},
@@ -51,6 +52,7 @@ func Seed(db *gorm.DB) {
 			Email:        "agent.satu@socio.com",
 			PasswordHash: hashPassword("123456"),
 			Role:         "agent",
+			MessageSignature: "Agent Satu",
 			CreatedAt:    time.Now(),
 			UpdatedAt:    time.Now(),
 		},
@@ -60,6 +62,7 @@ func Seed(db *gorm.DB) {
 			Email:        "agent.dua@socio.com",
 			PasswordHash: hashPassword("123456"),
 			Role:         "agent",
+			MessageSignature: "Agent Dua",
 			CreatedAt:    time.Now(),
 			UpdatedAt:    time.Now(),
 		},
@@ -69,6 +72,7 @@ func Seed(db *gorm.DB) {
 			Email:        "developer.satu@socio.com",
 			PasswordHash: hashPassword("123456"),
 			Role:         "developer",
+			MessageSignature: "Developer Satu",
 			CreatedAt:    time.Now(),
 			UpdatedAt:    time.Now(),
 		},
@@ -78,6 +82,7 @@ func Seed(db *gorm.DB) {
 			Email:        "developer.dua@socio.com",
 			PasswordHash: hashPassword("123456"),
 			Role:         "developer",
+			MessageSignature: "Developer Dua",
 			CreatedAt:    time.Now(),
 			UpdatedAt:    time.Now(),
 		},
@@ -92,6 +97,50 @@ func Seed(db *gorm.DB) {
 		if err == gorm.ErrRecordNotFound {
 			db.Create(&user)
 		}
+	}
+
+	customer := domain.Customer{
+		ID:        uuid.New(),
+		TenantID:  tenant.ID,
+		Name:      "Budi Santoso",
+		ExternalID:     "628123456789",
+		CreatedAt: time.Now(),
+	}
+
+	var existingCustomer domain.Customer
+
+	err := db.Where("external_id = ?", customer.ExternalID).First(&existingCustomer).Error
+	if err == gorm.ErrRecordNotFound {
+		db.Create(&customer)
+	} else {
+		customer = existingCustomer
+	}
+
+	// ambil agent untuk assigned agent
+	var agent domain.User
+	db.Where("email = ?", "agent.satu@socio.com").First(&agent)
+
+	// ---------- CONVERSATION ----------
+	conversation := domain.Conversation{
+		ID:              uuid.New(),
+		TenantID:        tenant.ID,
+		CustomerID:      customer.ID,
+		Status:          "open",
+		AssignedAgentID: &agent.ID,
+		LastMessageAt:   time.Now(),
+		UnreadCount:     1,
+		Escalated:       false,
+		CreatedAt:       time.Now(),
+		UpdatedAt:       time.Now(),
+	}
+
+	var existingConversation domain.Conversation
+
+	err = db.Where("id = ?", customer.ID).First(&existingConversation).Error
+	if err == gorm.ErrRecordNotFound {
+		db.Create(&conversation)
+	} else {
+		conversation = existingConversation
 	}
 
 	log.Println("Seed finished")

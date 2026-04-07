@@ -13,7 +13,7 @@ import (
 
 type ConversationService interface {
 	GetConversations(page int, limit int) ([]ConversationListItem, int64, error)
-	SendMessage(conversationID string, message string) error
+	SendMessage(conversationID string, agentID string, message string) error
 	GetMessages(conversationID string) (*domain.ConversationMessagesResponse, error)
 	MarkAsRead(conversationID string) error
 	UpdateStatus(id string, status string) error
@@ -21,6 +21,7 @@ type ConversationService interface {
 
 type conversationService struct {
 	repo  repository.ConversationRepository
+	userRepo repository.UserRepository
 	redis *redis.Client
 }
 
@@ -36,10 +37,12 @@ type ConversationListItem struct {
 
 func NewConversationService(
 	repo repository.ConversationRepository,
+	userRepo repository.UserRepository,
 	redis *redis.Client,
 ) ConversationService {
 	return &conversationService{
 		repo:  repo,
+		userRepo: userRepo,
 		redis: redis,
 	}
 }
@@ -77,7 +80,7 @@ func (s *conversationService) GetConversations(page int, limit int) ([]Conversat
 	return result, total, nil
 }
 
-func (s *conversationService) SendMessage(conversationID string, message string) error {
+func (s *conversationService) SendMessage(conversationID string, agentID string, message string) error {
 
 	ctx := context.Background()
 
@@ -86,11 +89,33 @@ func (s *conversationService) SendMessage(conversationID string, message string)
 		return err
 	}
 
+	agentUUID, err := uuid.Parse(agentID)
+	if err != nil {
+		return err
+	}
+
+	agent, err := s.userRepo.GetByID(agentUUID)
+	if err != nil {
+		return err
+	}
+
+	finalMessage := message
+
+	if agent.MessageSignature != "" {
+
+		if message != "" {
+			finalMessage = message + "\n\n" + agent.MessageSignature
+		} else {
+			finalMessage = agent.MessageSignature
+		}
+
+	}
+
 	msg := domain.Message{
 		ID:             uuid.New(),
 		ConversationID: id,
 		SenderType:     "agent",
-		Message:        message,
+		Message:        finalMessage,
 		CreatedAt:      time.Now(),
 	}
 
@@ -105,7 +130,6 @@ func (s *conversationService) SendMessage(conversationID string, message string)
 	cacheKey := "messages:" + conversationID
 	s.redis.Del(ctx, cacheKey)
 
-	// async publish message event ke redis
 	go func() {
 
 		payload, _ := json.Marshal(msg)

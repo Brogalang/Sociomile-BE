@@ -43,6 +43,10 @@ func (h *ConversationHandler) GetConversations(c *gin.Context) {
 		return
 	}
 
+	if conversations == nil {
+		conversations = []service.ConversationListItem{}
+	}
+
 	c.JSON(200, gin.H{
 		"data":  conversations,
 		"page":  page,
@@ -64,7 +68,22 @@ func (h *ConversationHandler) SendMessage(c *gin.Context) {
 		return
 	}
 
-	err := h.service.SendMessage(id, req.Message)
+	agentIDInterface, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(401, gin.H{
+			"error": "unauthorized",
+		})
+		return
+	}
+
+	agentID, ok := agentIDInterface.(string)
+	if !ok {
+		c.JSON(500, gin.H{
+			"error": "invalid agent id",
+		})
+		return
+	}
+	err := h.service.SendMessage(id, agentID, req.Message)
 
 	if err != nil {
 		c.JSON(500, gin.H{

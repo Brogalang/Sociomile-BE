@@ -51,7 +51,7 @@ func main() {
 	authService := service.NewAuthService(userRepo)
 	userService := service.NewUserService(userRepo)
 	eventService := service.NewEventService(activityRepo, rdb)
-	conversationService := service.NewConversationService(conversationRepo, rdb)
+	conversationService := service.NewConversationService(conversationRepo, userRepo, rdb)
 	channelService := service.NewChannelService(channelRepo, rdb)
 	ticketService := service.NewTicketService(ticketRepo, conversationRepo, eventService)
 	dashboardService := service.NewDashboardService(dashboardRepo, rdb)
